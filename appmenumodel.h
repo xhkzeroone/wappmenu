@@ -33,7 +33,7 @@ class AppMenuModel : public QAbstractListModel
     Q_PROPERTY(bool visible READ visible NOTIFY visibleChanged)
     Q_PROPERTY(bool allScreens READ allScreens WRITE setallScreens NOTIFY allScreensChanged)
     // Row 0 is the application menu, as on macOS: the active app's name (drawn bold) with About,
-    // the window commands and Close. Added for every app that exports a menu.
+    // the window commands and Close. Added for every active window, with a menu or not.
     Q_PROPERTY(bool hasAppMenu READ hasAppMenu NOTIFY hasAppMenuChanged)
 
     Q_PROPERTY(Plasma::Types::ItemStatus containmentStatus MEMBER m_containmentStatus NOTIFY containmentStatusChanged)
@@ -114,6 +114,7 @@ private:
     int appRows() const;
     bool showingFallback() const;
     void updateAppMenu();
+    void takeMenuOwnerWithoutMenu();
     void refreshAppActions();
     QAction *findAboutAction() const;
     QString appName() const;

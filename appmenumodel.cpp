@@ -245,7 +245,8 @@ int AppMenuModel::rowCount(const QModelIndex &parent) const
 {
     Q_UNUSED(parent);
     if (!m_menuAvailable || !m_menu) {
-        return 0;
+        // an app with no menu still has its name, with the window commands
+        return appRows();
     }
 
     return appRows() + m_menu->actions().count() + (m_searchAction ? 1 : 0);
@@ -331,9 +332,11 @@ void AppMenuModel::updateAppMenu()
 {
     const QString name = m_menuAppName;
     m_aboutTarget = findAboutAction();
-    // with no window (the desktop) only About is left: no About, no menu
+    // with no window (the desktop) only About is left: no About, no menu. An app with no menu of
+    // its own still gets its name and the window commands, as on macOS.
     const bool window = m_menuTask.isValid();
-    m_hasAppMenu = m_menuAvailable && m_menu && !m_menu->actions().isEmpty() && !name.isEmpty() && (window || m_aboutTarget);
+    const bool menu = m_menuAvailable && m_menu && !m_menu->actions().isEmpty();
+    m_hasAppMenu = !name.isEmpty() && (window || (menu && m_aboutTarget));
     QString title = shortAppName(name);
     title.replace(QLatin1Char('&'), QStringLiteral("&&"));
     m_appMenu->menuAction()->setText(title);
@@ -395,6 +398,15 @@ void AppMenuModel::update()
     }
 }
 
+// The active window has no menu: the application menu is its own.
+void AppMenuModel::takeMenuOwnerWithoutMenu()
+{
+    const QModelIndex task = m_tasksModel->activeTask();
+    m_menuTask = task;
+    m_menuAppName = task.isValid() ? appName() : QString();
+    Q_EMIT modelNeedsUpdate();
+}
+
 void AppMenuModel::onActiveWindowChanged()
 {
     // Do not change active window when panel gets focus
@@ -447,11 +459,10 @@ bool AppMenuModel::eventFilter(QObject *watched, QEvent *event)
 
 QVariant AppMenuModel::data(const QModelIndex &index, int role) const
 {
-    if (!m_menuAvailable || !m_menu) {
-        return {};
-    }
-
     if (!index.isValid()) {
+        if (!m_menuAvailable || !m_menu) {
+            return {};
+        }
         if (role == MenuRole) {
             return QString();
         } else if (role == ActionRole) {
@@ -465,6 +476,10 @@ QVariant AppMenuModel::data(const QModelIndex &index, int role) const
         } else if (role == ActionRole) {
             return QVariant::fromValue(m_appMenu->menuAction());
         }
+        return {};
+    }
+
+    if (!m_menuAvailable || !m_menu) {
         return {};
     }
 
@@ -495,18 +510,22 @@ void AppMenuModel::updateApplicationMenu(const QString &serviceName, const QStri
     if (m_serviceName == serviceName && m_menuObjectPath == menuObjectPath) {
         if (m_importer) {
             QMetaObject::invokeMethod(m_importer.get(), "updateMenu", Qt::QueuedConnection);
+        } else if (m_tasksModel->activeTask() != m_menuTask) {
+            // from one app with no menu to another
+            takeMenuOwnerWithoutMenu();
         }
         return;
     }
 
     if (serviceName.isEmpty() || menuObjectPath.isEmpty()) {
         setMenuAvailable(false);
-        setVisible(false);
+        setVisible(true);
 
         m_serviceName = QString();
         m_menuObjectPath = QString();
         m_serviceWatcher->setWatchedServices({});
         m_importer.reset();
+        takeMenuOwnerWithoutMenu();
     } else {
         m_serviceName = serviceName;
         m_menuObjectPath = menuObjectPath;
@@ -530,8 +549,11 @@ void AppMenuModel::updateApplicationMenu(const QString &serviceName, const QStri
 
             if (m_menu->isEmpty()) {
                 // naughty apps may pretend to have a menu but then don't actually give us one.
-                // let's disable it in that case
+                // let's disable it in that case, keeping the app's name
                 setMenuAvailable(false);
+                m_menuAppName = appName();
+                m_menuTask = showingFallback() ? QModelIndex() : m_tasksModel->activeTask();
+                Q_EMIT modelNeedsUpdate();
                 return;
             } else {
                 // if it somehow comes later, make it available again
