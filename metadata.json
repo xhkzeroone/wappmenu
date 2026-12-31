@@ -1,0 +1,22 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Kai Uwe Broulik",
+                "Email": "kde@privat.broulik.de"
+            }
+        ],
+        "Category": "Windows and Tasks",
+        "Description": "Global menu that shows the menu of fexplorer when no window is active",
+        "Description[vi]": "Trình đơn toàn cục, hiện menu của fexplorer khi không có cửa sổ nào active",
+        "FormFactors": [
+            "desktop"
+        ],
+        "Icon": "show-menu",
+        "License": "GPL-2.0+",
+        "Name": "Global Menu (fexplorer)",
+        "Name[vi]": "Trình đơn toàn cục (fexplorer)",
+        "Website": "https://github.com/xhkzeroone/wappmenu"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
