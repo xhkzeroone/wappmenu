@@ -86,6 +86,9 @@ Q_SIGNALS:
     void screenGeometryChanged();
     void visibleChanged();
     void hasAppMenuChanged();
+    // The active window changed (another app, or none): the widget hides its menus until the
+    // new ones are in place.
+    void switching();
 
 private:
     bool m_menuAvailable;
@@ -130,6 +133,9 @@ private:
     // the menu, never before it (switching to the desktop showed the new name over the old menus)
     QString m_menuAppName;
     QPersistentModelIndex m_menuTask;
+    // the active window when switching() was last emitted
+    QPersistentModelIndex m_switchedTo;
+    bool m_switchedOnce = false;
     bool m_hasAppMenu = false;
     QString m_menuObjectPath;
 

@@ -416,6 +416,13 @@ void AppMenuModel::onActiveWindowChanged()
     }
 
     const QModelIndex activeTaskIndex = m_tasksModel->activeTask();
+    // only a real change of the active window (not a window opened behind it, a new title…)
+    if (m_switchedOnce && activeTaskIndex != m_switchedTo) {
+        Q_EMIT switching();
+    }
+    m_switchedOnce = true;
+    m_switchedTo = activeTaskIndex;
+
     if (!activeTaskIndex.isValid() && m_fallbackAvailable) {
         updateApplicationMenu(s_fallbackService, s_fallbackPath);
         return;

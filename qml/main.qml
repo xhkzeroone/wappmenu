@@ -64,6 +64,58 @@ PlasmoidItem {
             }
         }
 
+        // Another window became active (or none): hide every menu at once, wait until the new
+        // menus stop changing, then fade them in, instead of showing each step in between.
+        property bool switching: false
+        opacity: switching ? 0 : 1
+        Behavior on opacity {
+            NumberAnimation {
+                duration: buttonGrid.switching ? Kirigami.Units.longDuration : Kirigami.Units.veryLongDuration
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        Connections {
+            target: appMenuModel
+            function onSwitching() {
+                buttonGrid.switching = true;
+                settle.restart();
+                if (!giveUp.running) {
+                    giveUp.start();
+                }
+            }
+            function onModelReset() {
+                if (buttonGrid.switching) {
+                    settle.restart();
+                }
+            }
+            function onVisibleChanged() {
+                if (buttonGrid.switching) {
+                    settle.restart();
+                }
+            }
+        }
+
+        // the new menus have not changed for this long: show them
+        Timer {
+            id: settle
+            interval: 300
+            onTriggered: {
+                buttonGrid.switching = false;
+                giveUp.stop();
+            }
+        }
+
+        // an app slow to send its menu does not keep the bar empty
+        Timer {
+            id: giveUp
+            interval: 1000
+            onTriggered: {
+                settle.stop();
+                buttonGrid.switching = false;
+            }
+        }
+
         LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
         Layout.minimumWidth: implicitWidth
         Layout.minimumHeight: implicitHeight

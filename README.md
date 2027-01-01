@@ -22,6 +22,11 @@ It is Plasma's own Global Menu (`org.kde.plasma.appmenu`) with two additions:
 
 The name and the window commands change together with the menus, never before them.
 
+When another window becomes active (or none), the whole menu bar fades out, waits until the new
+menus stop changing (300 ms, at most a second for an app slow to send its menu), then fades in:
+the steps in between are never seen. A window opened behind the active one, a new title or a
+click on the bar itself does not do this. The fades follow Plasma's animation speed.
+
 ### Long names
 
 The name is first cut at a bracket, a spaced dash or a colon, then elided with "…" if it is
